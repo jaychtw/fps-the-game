@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>BLACK TIDE • Breakwater</title>
+<style>
+*{box-sizing:border-box}body{margin:0;color:#f5f6ef;background:#09141b;font: bold 14px Arial,sans-serif;overflow:hidden;--hot:#ffad45}
+canvas,main,#shade,#hit{position:fixed;inset:0;width:100%;height:100%}canvas{z-index:-2}#shade{z-index:-1;background:radial-gradient(ellipse,transparent 42%,#04101897)}
+main{background:linear-gradient(90deg,#031017f7,#051117bd 32%,transparent 82%);padding:6vh 7vw;overflow:auto;display:flex;flex-direction:column;align-items:start;justify-content:safe center}
+[hidden]{display:none!important}small,b,button,label,#hud{font:700 12px/1.6 'Courier New',monospace;letter-spacing:1.4px}b,small{color:var(--hot)}
+h1{font:1000 clamp(54px,min(13vw,16vh),180px)/.81 Arial,sans-serif;letter-spacing:-.075em;transform:scaleX(.78);transform-origin:left;margin:3vh 0;text-shadow:0 4px 28px #0005}
+h2{font-size:clamp(17px,2.5vh,26px);margin:0;letter-spacing:.04em}
+p{max-width:430px;line-height:1.55;color:#cad4d7;font-weight:400;margin:10px 0 20px}
+button{color:white;background:#10232cce;padding:11px 19px;border:1px solid #ffffff50;cursor:pointer}button:hover,button:focus-visible{outline:2px solid white}
+#start{background:var(--hot);color:#08151c;min-width:225px;text-align:left;border-color:transparent;font-size:14px}#start:after{content:' →';float:right}
+label{display:inline-flex;align-items:center;margin:12px 10px 0 0}input{accent-color:var(--hot);width:85px}input[type=checkbox]{width:auto}footer{margin-top:3vh;color:#bfcbcd;font:12px/1.8 monospace;text-shadow:1px 1px black}
+#hud{position:fixed;inset:0;pointer-events:none;text-shadow:0 1px 4px #000}aside{position:absolute;left:4%;top:6%;padding:5px 15px;border-left:3px solid var(--hot);background:linear-gradient(90deg,#031018ba,transparent)}
+#hp,#ammo{position:absolute;bottom:6%;font-size:24px;left:4%}#ammo{left:auto;right:4%;font-size:34px}
+#aim,#note,#mark{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);text-align:center}
+#aim{font:22px monospace}#mark{color:#ffd083;white-space:nowrap}#note{top:70%;background:#071117bf;padding:4px 10px}#note:empty{display:none}#hit{box-shadow:inset 0 0 14vw #e22916;opacity:0}
+</style>
+<body>
+<div id="shade"></div>
+<div id="hud" hidden><div id="hit"></div><aside id="objective"></aside><div id="mark"></div><div id="aim">+</div><div id="note"></div><div id="hp"></div><div id="ammo"></div></div>
+<main id="menu">
+<small>◢◢◢ &nbsp; JOLLY CHUBBY STUDIO &nbsp; / &nbsp; 01</small>
+<h1>BLACK<br>TIDE</h1>
+<h2 id="title">BREAKWATER</h2><p id="brief">Loading…</p>
+<div><button id="start" disabled>DEPLOY</button> <button id="lang">繁</button> <button id="reset" hidden></button></div>
+<div><label><span id="look"></span><input id="sense" type="range" min="3" max="22" value="10"></label>
+<label><input id="audio" type="checkbox" checked><span id="sound"></span></label>
+<label><input type="checkbox" id="fx" checked><span id="effects"></span></label></div>
+<footer id="keys"></footer>
+</main>
+<script src="vendor/three.min.js"></script>
+<script src="port.js"></script><script src="mission.js"></script>
+</body></html>
