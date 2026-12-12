@@ -16,20 +16,32 @@ label{display:inline-flex;align-items:center;margin:12px 10px 0 0}input{accent-c
 #hp,#ammo{position:absolute;bottom:6%;font-size:24px;left:4%}#ammo{left:auto;right:4%;font-size:34px}
 #aim,#note,#mark{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);text-align:center}
 #aim{font:22px monospace}#mark{color:#ffd083;white-space:nowrap}#note{top:70%;background:#071117bf;padding:4px 10px}#note:empty{display:none}#hit{box-shadow:inset 0 0 14vw #e22916;opacity:0}
+
+canvas{filter:contrast(1.11) saturate(.92)}
+#bearing{position:absolute;top:5%;left:50%;transform:translateX(-50%);letter-spacing:3px;border-bottom:1px solid #d5f9ff8c;padding:0 26px 4px}
+#bearing:after{content:"";position:absolute;top:100%;left:50%;border:4px solid transparent;border-top-color:var(--hot)}
+.meter{position:absolute;bottom:5.2%;width:136px;height:5px;background:#121f29ad;mask-image:repeating-linear-gradient(to right,black 0 11px,transparent 11px 14px)}
+.meter i{display:block;height:100%;background:var(--hot)}
+#ammoBar{right:4%;transform:rotate(180deg)}#healthBar{left:4%}
+#aim{color:white;text-shadow:0 0 3px black,0 0 7px #0009}
+h1{font-weight:900;transform:scaleX(.8);letter-spacing:-.066em;background:repeating-linear-gradient(176deg,#f4f3ea 0 3px,#e1e0d8 4px 5px);background-clip:text;-webkit-background-clip:text;color:transparent;text-shadow:none;padding:0 .08em .06em 0}
+main{background:linear-gradient(90deg,#020e15f5,#07141acc 30%,#07141a22 71%,transparent),linear-gradient(0deg,#020a10ac,transparent 30%)}
+small{letter-spacing:2px}label{cursor:pointer}button{transition:background .15s}#start:hover{background:#ffc670}
+@media(max-width:790px){#bearing{display:none}main{background:#04111cd9}footer{margin-top:1vh}h1{margin:2vh 0}}
 </style>
 <body>
 <div id="shade"></div>
-<div id="hud" hidden><div id="hit"></div><aside id="objective"></aside><div id="mark"></div><div id="aim">+</div><div id="note"></div><div id="hp"></div><div id="ammo"></div></div>
+<div id="hud" hidden><div id="hit"></div><div id="bearing"></div><div class="meter" id="healthBar"><i id="healthFill"></i></div><div class="meter" id="ammoBar"><i id="ammoFill"></i></div><aside id="objective"></aside><div id="mark"></div><div id="aim">+</div><div id="note"></div><div id="hp"></div><div id="ammo"></div></div>
 <main id="menu">
-<small>◢◢◢ &nbsp; JOLLY CHUBBY STUDIO &nbsp; / &nbsp; 01</small>
+<small>◢◢◢ &nbsp; JOLLY CHUBBY STUDIO &nbsp; / &nbsp; 02</small>
 <h1>BLACK<br>TIDE</h1>
 <h2 id="title">BREAKWATER</h2><p id="brief">Loading…</p>
 <div><button id="start" disabled>DEPLOY</button> <button id="lang">繁</button> <button id="reset" hidden></button></div>
 <div><label><span id="look"></span><input id="sense" type="range" min="3" max="22" value="10"></label>
 <label><input id="audio" type="checkbox" checked><span id="sound"></span></label>
-<label><input type="checkbox" id="fx" checked><span id="effects"></span></label></div>
+<label><input type="checkbox" id="fx" checked><span id="effects"></span></label> <label><input type="checkbox" id="quality" checked>HD</label></div>
 <footer id="keys"></footer>
 </main>
 <script src="vendor/three.min.js"></script>
-<script src="port.js"></script><script src="mission.js"></script>
+<script src="harbor.js"></script><script src="port.js"></script><script src="effects.js"></script><script src="mission.js"></script>
 </body></html>

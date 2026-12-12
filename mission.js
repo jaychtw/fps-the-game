@@ -24,6 +24,16 @@ shell(black,-.09,-.067,-.477,.069,.082,.117,ball);
 for(let i=0;i<4;i++)shell(iron,-.073,-.015,-.41-i*.038,.031,.066,.022,ball);
 const flare=glow(gun,0,.015,-.88,0xffb254,.64),flash=new T.PointLight(0xffaa54,0,2);
 gun.add(flash);flash.position.set(-.1,.29,-.7);
+const lens=new T.MeshPhysicalMaterial({color:0x60b6bf,transparent:true,opacity:.123,depthWrite:false,roughness:.17});
+shell(lens,0,.182,-.273,.102,.095,.004);
+for(let s of [-1,1]){
+ shell(iron,s*.06,.15,-.27,.017,.034,.018,tube,0,0,Math.PI/2);
+ shell(steel,s*.08,.15,-.27,.011,.012,.011,tube,0,0,Math.PI/2);
+ shell(black,s*.046,.177,-.243,.004,.074,.004);
+ shell(steel,s*.058,.064,-.153,.005,.005,.088)
+}
+shell(iron,0,.111,-.184,.114,.02,.044);
+for(let i=0;i<5;i++)shell(amber,(i-2)*.013,.112,-.16,.009,.004,.002);
 let zh=false,state='intro',stage=0,enemies=[],bolts=[],time=0,hp=100,ammo=30,reload=0,cool=0,damage=0,kick=0,confirmHit=0,progress=0,zoom=0,bob=0,kills=0,shots=0,landed=0,checkpoint,fire=false,ads=false,ctx,master;
 const keys=new Set(),tr=(en,tw)=>zh?tw:en,clamp=(a,b,c)=>Math.max(b,Math.min(c,a));
 function noiseBurst(volume,length,freq,loop=false){
@@ -67,14 +77,24 @@ function drone(x,z,elite=false){
  part(g,red,.85*s,0,.35,.19,.04,.04)
  }
  part(g,red,0,0,.414,.32,.086,.091);
+ for(let side of [-1,1]){
+  part(g,steel,.85*side,.072,0,.378,.044,.378,tube);
+  part(g,black,.85*side,.102,0,.302,.027,.302,tube);
+  part(g,elite?amber:ice,side*.42,.16,.31,.117,.047,.028);
+  part(g,black,side*.34,-.138,0,.092,.32,.17,cube,0,0,side*.58)
+ }
+ part(g,iron,0,0,.374,.177,.156,.17,ball);
+ part(g,red,0,0,.525,.092,.09,.057,ball);
  const eye=glow(g,0,0,.55,0xff2309,1.7);
  if(elite)g.scale.setScalar(1.38);
  enemies.push({g,eye,life:elite?11:4,phase:rnd()*6,delay:2+rnd()*2,elite,x,z})
 }
-function sector(){
+function sector(retry=true){
+ clearEffects();
+ if(!stage||retry)for(const c of breakables){if(!stage||c.wall.z<sites[stage-1][1]){c.wall.broken=false;c.life=3;c.g.visible=true}}
  for(const e of enemies)world.remove(e.g);
  enemies=[];clearBolts();
- const [x,z]=stage?sites[stage-1]:[0,3];
+ const [x,z]=[[0,3],[.5,-16],[-1,-36]][stage];
  cam.position.set(x,1.64,z+2);cam.rotation.set(0,0,0,'YXZ');
  hp=100;ammo=30;reload=cool=damage=kick=confirmHit=progress=zoom=0;
  const spawn=[[[0,-9],[4,-14],[-5,-12]],[[-6,-21],[1,-24],[7,-30],[-2,-32]],[[4,-41],[-3,-44],[0,-52],[-6,-53],[3,-55,true]]];
@@ -108,12 +128,12 @@ addEventListener('keyup',e=>keys.delete(e.code));
 addEventListener('blur',()=>{if(state==='play')stop('pause')});
 document.addEventListener('pointerlockchange',()=>{if(!document.pointerLockElement&&state==='play')stop('pause')});
 function blocked(x,z,y){
- return walls.some(b=>b.h>y&&Math.abs(x-b.x)<b.w/2+.32&&Math.abs(z-b.z)<b.d/2+.32)
+ return walls.some(b=>!b.broken&&b.h>y&&Math.abs(x-b.x)<b.w/2+.32&&Math.abs(z-b.z)<b.d/2+.32)
 }
 const boxes=walls.map(b=>new T.Box3(V(b.x-b.w/2,0,b.z-b.d/2),V(b.x+b.w/2,b.h,b.z+b.d/2)));
 function limit(ray,max=110){
  const v=V();
- for(const b of boxes)if(ray.intersectBox(b,v))max=Math.min(max,v.distanceTo(ray.origin));
+ for(let i=0;i<boxes.length;i++)if(!walls[i].broken&&ray.intersectBox(boxes[i],v))max=Math.min(max,v.distanceTo(ray.origin));
  return max
 }
 const boltMaterial=new T.SpriteMaterial({map:bloom,color:0xff4815,transparent:true,blending:T.AdditiveBlending,depthWrite:false});
@@ -131,6 +151,15 @@ function shoot(){
  if(d<dist){dist=d;target=e}
  }
  }
+ const floor=ray.direction.y<0?-cam.position.y/ray.direction.y:Infinity;
+ if(floor<dist){dist=floor;target=null}
+ if(dist<95){
+  const point=ray.at(Math.max(.01,dist-.025),V());
+  const crate=!target&&breakables.find(c=>!c.wall.broken&&Math.abs(point.x-c.wall.x)<.67&&Math.abs(point.z-c.wall.z)<.68&&point.y<1.29);
+  if(crate&&--crate.life===0){
+   crate.wall.broken=true;crate.g.visible=false;burst(crate.g.position,'wood');noiseBurst(.8,.38,960)
+  }else burst(point,target&&target.life===1?'drone':'spark')
+ }
  if(target){
  landed++;confirmHit=.13;ping(710);
  if(--target.life<=0){kills++;world.remove(target.g);enemies.splice(enemies.indexOf(target),1);noiseBurst(1.2,.64,620);ping(1180);if(!enemies.length)clearBolts()}
@@ -142,7 +171,7 @@ function combat(dt){
  const p=e.g.position,t=time+e.phase;
  p.x=e.x+Math.sin(t*.97)*1.62;p.y=(e.elite?3.5:2.42)+.56*Math.sin(t*1.8);p.z=e.z+Math.cos(t*.71)*.89;
  if(blocked(p.x,p.z,p.y-.32))p.y=3.32;
- e.g.lookAt(cam.position);e.g.updateMatrixWorld();
+ e.g.lookAt(cam.position);e.g.rotateZ(Math.cos(t)*.145);e.g.updateMatrixWorld();
  const dir=cam.position.clone().sub(p),d=dir.length();dir.normalize();
  if(d>26||limit(new T.Ray(p,dir))<d){e.delay=Math.max(.85,e.delay);e.eye.scale.setScalar(1.5);continue}
  e.delay-=dt;e.eye.scale.setScalar(e.delay<.65?3.6:1.6);
@@ -158,13 +187,13 @@ function combat(dt){
  p.addScaledVector(b.dir,step);b.life-=dt;
  const touch=p.distanceTo(cam.position)<.56;
  if(wall<step||touch||b.life<0){
- world.remove(b.m);bolts.splice(i,1);
+ if(wall<step)burst(p,"spark");world.remove(b.m);bolts.splice(i,1);
  if(touch&&wall>=step){hp-=17;damage=3.6;noiseBurst(.86,.3,380);if(hp<=0){stop('dead');return}}
  }
  }
 }
 function tick(dt){
- time+=dt;const key=k=>Number(keys.has(k)),p=cam.position;
+ time+=dt;advanceEffects(dt);const key=k=>Number(keys.has(k)),p=cam.position;
  const forward=key('KeyW')-key('KeyS'),side=key('KeyD')-key('KeyA'),c=key('KeyC');
  const speed=(c?2:ads?2.6:key('ShiftLeft')?7:4.5)*dt/Math.max(1,Math.hypot(forward,side));
  turn((key('ArrowRight')-key('ArrowLeft'))*dt*(ads?.65:1.85),(key('ArrowDown')-key('ArrowUp'))*dt*1.35);
@@ -182,7 +211,7 @@ function tick(dt){
  const movement=$('fx').checked?Math.hypot(side,forward)*(1-zoom):0;
  bob+=speed*2.7;
  const dip=Math.sin(reload/1.38*Math.PI);
- gun.position.set((.186+.009*Math.cos(bob)*movement)*(1-zoom),-.19+.008*Math.sin(bob*2)*movement-.16*dip,-.064+.043*kick);
+ gun.position.set((.193+.009*Math.cos(bob)*movement)*(1-zoom),-.25+.061*zoom+.008*Math.sin(bob*2)*movement-.16*dip,-.134+.068*zoom+.043*kick);
  gun.rotation.set(.055*kick*Number($('fx').checked)-.4*dip,.022*(1-zoom),-.56*dip);
  flare.visible=kick>.53&&$('fx').checked;flash.intensity=flare.visible?1.22:0;
  const [tx,tz]=sites[stage],distance=Math.hypot(tx-p.x,tz-p.z),near=distance<2.9&&!enemies.length;
@@ -190,16 +219,21 @@ function tick(dt){
  if(progress>=1.2){
  ping(890,.38);stage++;checkpoint={kills,shots,landed};
  if(stage===3){stop('win');return}
- sector();return
+ sector(false);return
  }
  const target=enemies.length?enemies.reduce((a,b)=>a.g.position.distanceToSquared(p)<b.g.position.distanceToSquared(p)?a:b).g.position:V(tx,2.45,tz);
  const v=target.clone().project(cam),behind=target.clone().sub(p).dot(cam.getWorldDirection(V()))<0;
  const mark=$('mark');mark.style.left=50+clamp(v.x*(behind?-1:1)*50,-43,43)+'%';mark.style.top=behind?'48%':50-clamp(v.y*50,-35,35)+'%';
  const obscured=enemies.length&&limit(new T.Ray(p,target.clone().sub(p).normalize()))<target.distanceTo(p)-.2;
  mark.textContent=enemies.length?behind||obscured||Math.abs(v.x)>1||Math.abs(v.y)>1?'◆ '+tr('DRONE','無人機'):'' : '◇ '+Math.ceil(distance)+' M';
- $('objective').innerHTML='<b>'+tr('PIER 09   /   SECTOR ','09 號碼頭   /   區域 ')+'0'+(stage+1)+'</b><br>'+(enemies.length?tr('DESTROY DRONES   × ','擊落無人機   × ')+enemies.length:stage===2?tr('REACH EXTRACTION','前往撤離信標'):tr('RESTORE RELAY','重啟中繼站'));
+ $('objective').innerHTML='<b>'+'0'+(stage+1)+'   /   '+tr(['FREIGHT YARD','REFINERY','SOUTH BERTH'][stage],['貨櫃場','煉油區','南側泊位'][stage])+'</b><br>'+(enemies.length?tr('DESTROY DRONES   × ','擊落無人機   × ')+enemies.length:stage===2?tr('REACH EXTRACTION','前往撤離信標'):tr('RESTORE RELAY','重啟中繼站'));
  $('note').textContent=near?tr('HOLD E  /  ','按住 E  /  ')+Math.floor(progress/1.2*100)+'%':reload?tr('RELOADING','裝填中'):'';
  $('aim').textContent=confirmHit>0?'×':zoom>.6?'·':'+';
+ $('healthFill').style.width=hp+'%';
+ $('healthFill').style.backgroundColor=hp<35?'#ff5a39':'#c5ede9';
+ $('ammoFill').style.width=ammo/30*100+'%';
+ const heading=(Math.round(-a*180/Math.PI)%360+360)%360;
+ $('bearing').textContent=['N','NE','E','SE','S','SW','W','NW'][Math.round(heading/45)%8]+'   '+String(heading).padStart(3,'0')+'°';
  $('hp').innerHTML='<b>'+tr('VITALS','生命值')+'</b> '+Math.ceil(hp);
  $('ammo').innerHTML=String(ammo).padStart(2,'0')+' <b>/ 30</b>';
  $('hit').style.opacity=clamp(damage-2.88,0,.8)
@@ -208,7 +242,7 @@ let last=0;
 function loop(now){
  const dt=clamp((now-last)*.001,0,.05);last=now;
  if(state==='play')tick(dt);
- if(state==='intro'){cam.position.set(-1.2,1.52,3.7);cam.rotation.set(.11,.19+.04*Math.sin(now*.00027),0)}
+ if(state==='intro'){cam.position.set(-.55,1.21,5.8);cam.rotation.set(.12,1.12+.055*Math.sin(now*.00021),0);advanceEffects(dt)}
  if(state==='play'||state==='intro')render(now*.001,state==='play');
  requestAnimationFrame(loop)
 }
